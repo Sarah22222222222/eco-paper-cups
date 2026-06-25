@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Eco Paper Cups</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --blue: #89CFF0;
+            --blue-mid: #5BA3C9;
+            --blue-deep: #2d6a8f;
+            --ink: #0f1923;
+            --ink-soft: #2a3a4a;
+            --paper: #f7f9fb;
+            --paper-warm: #f0f5f9;
+            --muted: #8fa5b8;
+            --line: rgba(137,207,240,0.18);
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'DM Sans', sans-serif; background: var(--ink); color: var(--paper); overflow-x: hidden; }
+
+       
+        .sidebar-overlay { position: fixed; inset: 0; background: rgba(10,18,26,0.75); backdrop-filter: blur(4px); z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.4s ease; }
+        .sidebar-overlay.active { opacity: 1; pointer-events: all; }
+
+        
+        .sidebar { position: fixed; top: 0; left: -300px; width: 280px; height: 100vh; background: var(--ink-soft); border-right: 1px solid var(--line); display: flex; flex-direction: column; z-index: 300; transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .sidebar.open { left: 0; }
+        .sidebar-logo { padding: 36px 28px 24px; border-bottom: 1px solid var(--line); }
+        .sidebar-logo .mono { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: var(--blue); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 6px; }
+        .sidebar-logo h4 { font-family: 'Cormorant Garamond', serif; font-size: 1.3rem; font-weight: 600; color: white; letter-spacing: 1px; }
+        .sidebar-close { position: absolute; top: 20px; right: 20px; background: rgba(137,207,240,0.1); border: 1px solid var(--line); color: var(--muted); border-radius: 8px; width: 32px; height: 32px; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+        .sidebar-close:hover { color: white; background: rgba(137,207,240,0.2); }
+        .sidebar-menu { padding: 20px 0; flex: 1; overflow-y: auto; }
+        .sidebar-section { padding: 16px 28px 6px; font-family: 'DM Mono', monospace; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 3px; color: var(--muted); }
+        .sidebar a { display: flex; align-items: center; gap: 12px; padding: 10px 28px; color: rgba(255,255,255,0.6); text-decoration: none; font-size: 0.88rem; font-weight: 400; transition: all 0.2s ease; border-left: 2px solid transparent; letter-spacing: 0.3px; }
+        .sidebar a:hover { color: white; background: rgba(137,207,240,0.06); border-left-color: var(--blue); }
+        .sidebar a.active { color: var(--blue); border-left-color: var(--blue); background: rgba(137,207,240,0.08); font-weight: 500; }
+        .sidebar a i { font-size: 0.95rem; width: 18px; opacity: 0.8; }
+        .sidebar-footer { padding: 20px 28px; border-top: 1px solid var(--line); font-family: 'DM Mono', monospace; font-size: 0.62rem; color: var(--muted); letter-spacing: 1px; }
+
+        
+        .hamburger-btn { position: fixed; top: 24px; left: 24px; z-index: 150; background: rgba(15,25,35,0.8); backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 10px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.25s ease; }
+        .hamburger-btn:hover { background: rgba(137,207,240,0.12); border-color: var(--blue-mid); }
+        .hamburger-btn i { font-size: 1.2rem; color: var(--blue); }
+
+        
+        .hero { height: 100vh; position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; }
+        .hero-bg { position: absolute; inset: 0; background-image: url('/static/fundal.jpg'); background-size: cover; background-position: center; filter: brightness(0.28) saturate(0.6); transform: scale(1.04); transition: transform 8s ease; }
+        .hero:hover .hero-bg { transform: scale(1.0); }
+        .hero-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(137,207,240,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(137,207,240,0.04) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; }
+        .hero-line-left { position: absolute; left: 60px; top: 0; bottom: 0; width: 1px; background: linear-gradient(to bottom, transparent, var(--blue-mid), transparent); opacity: 0.3; }
+        .hero-line-right { position: absolute; right: 60px; top: 0; bottom: 0; width: 1px; background: linear-gradient(to bottom, transparent, var(--blue-mid), transparent); opacity: 0.3; }
+        .hero-content { position: relative; z-index: 10; text-align: center; padding: 0 40px; animation: fadeUp 1.2s ease both; }
+
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        .hero-eyebrow { font-family: 'DM Mono', monospace; font-size: 0.7rem; letter-spacing: 5px; text-transform: uppercase; color: var(--blue); margin-bottom: 28px; opacity: 0; animation: fadeUp 1s ease 0.3s both; }
+        .hero-title { font-family: 'Cormorant Garamond', serif; font-size: clamp(4rem, 10vw, 9rem); font-weight: 300; line-height: 0.9; letter-spacing: -2px; color: white; opacity: 0; animation: fadeUp 1s ease 0.5s both; }
+        .hero-title .accent { font-weight: 700; color: var(--blue); font-style: italic; }
+        .hero-title .block { display: block; }
+        .hero-subtitle { margin-top: 32px; font-size: 0.9rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; font-weight: 300; opacity: 0; animation: fadeUp 1s ease 0.7s both; }
+        .hero-buttons { margin-top: 52px; display: flex; gap: 16px; justify-content: center; opacity: 0; animation: fadeUp 1s ease 0.9s both; }
+
+        .btn-primary-hero { padding: 14px 36px; background: var(--blue); color: var(--ink); font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 0.85rem; letter-spacing: 1px; text-transform: uppercase; border: none; border-radius: 4px; text-decoration: none; transition: all 0.3s ease; cursor: pointer; }
+        .btn-primary-hero:hover { background: white; color: var(--ink); transform: translateY(-2px); box-shadow: 0 12px 40px rgba(137,207,240,0.3); }
+        .btn-ghost-hero { padding: 14px 36px; background: transparent; color: rgba(255,255,255,0.7); font-family: 'DM Sans', sans-serif; font-weight: 400; font-size: 0.85rem; letter-spacing: 1px; text-transform: uppercase; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; text-decoration: none; transition: all 0.3s ease; cursor: pointer; }
+        .btn-ghost-hero:hover { border-color: var(--blue); color: var(--blue); }
+
+        .scroll-indicator { position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%); z-index: 10; text-align: center; opacity: 0; animation: fadeUp 1s ease 1.2s both; }
+        .scroll-indicator span { display: block; font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+        .scroll-line { width: 1px; height: 50px; background: linear-gradient(to bottom, var(--blue-mid), transparent); margin: 0 auto; animation: scrollLine 2s ease infinite; }
+        @keyframes scrollLine { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform: scaleY(1); transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+
+        
+        .despre { background: var(--paper); color: var(--ink); min-height: 100vh; padding: 80px 40px; }
+        .despre-header { display: flex; align-items: flex-end; gap: 40px; margin-bottom: 60px; border-bottom: 1px solid rgba(15,25,35,0.1); padding-bottom: 40px; }
+        .despre-num { font-family: 'Cormorant Garamond', serif; font-size: 6rem; font-weight: 700; color: var(--blue-mid); opacity: 0.2; line-height: 1; flex-shrink: 0; }
+        .despre-header h2 { font-family: 'Cormorant Garamond', serif; font-size: 3.5rem; font-weight: 300; line-height: 1.1; color: var(--ink); }
+        .despre-header h2 em { font-style: italic; color: var(--blue-deep); }
+
+        
+        .carusel-container { position: relative; width: 100%; max-width: 900px; margin: 0 auto 60px; border-radius: 4px; overflow: hidden; box-shadow: 0 20px 60px rgba(15,25,35,0.15); }
+        .carusel-track { display: flex; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+        .carusel-slide { min-width: 100%; height: auto; max-height: 700px; }
+        .carusel-slide img { width: 100%; height: 100%; object-fit: contain; background: #f0f5f9; display: block; }
+        .carusel-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(15,25,35,0.6); backdrop-filter: blur(8px); border: 1px solid rgba(137,207,240,0.2); color: white; width: 48px; height: 48px; border-radius: 50%; font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease; z-index: 10; }
+        .carusel-btn:hover { background: rgba(91,163,201,0.5); border-color: var(--blue-mid); transform: translateY(-50%) scale(1.1); }
+        .carusel-prev { left: 16px; }
+        .carusel-next { right: 16px; }
+        .carusel-dots { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 10; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.4); cursor: pointer; transition: all 0.3s ease; border: 1px solid rgba(255,255,255,0.3); }
+        .dot.activ { background: var(--blue); width: 24px; border-radius: 4px; border-color: var(--blue); }
+
+        
+        .despre-text { max-width: 900px; margin: 0 auto; padding: 0 40px; }
+        .despre-text-inner { border-left: 3px solid var(--blue-mid); padding-left: 40px; }
+        .despre-text-tag { font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 4px; text-transform: uppercase; color: var(--blue-deep); margin-bottom: 16px; }
+        .despre-text h3 { font-family: 'Cormorant Garamond', serif; font-size: 2.2rem; font-weight: 300; color: var(--ink); line-height: 1.2; margin-bottom: 24px; }
+        .despre-text h3 em { font-style: italic; color: var(--blue-deep); }
+        .despre-text p { font-size: 0.95rem; line-height: 1.9; color: #5a6a7a; font-weight: 300; margin-bottom: 16px; }
+        .despre-stats { display: flex; gap: 48px; margin-top: 36px; padding-top: 32px; border-top: 1px solid rgba(15,25,35,0.08); }
+        .stat-num { font-family: 'Cormorant Garamond', serif; font-size: 2.5rem; font-weight: 700; color: var(--blue-deep); line-height: 1; margin-bottom: 6px; }
+        .stat-label { font-family: 'DM Mono', monospace; font-size: 0.62rem; letter-spacing: 2px; text-transform: uppercase; color: #8fa5b8; }
+
+        .btn-back-top { display: inline-flex; align-items: center; gap: 10px; margin-top: 60px; padding: 14px 32px; background: var(--ink); color: white; font-size: 0.82rem; letter-spacing: 2px; text-transform: uppercase; font-weight: 500; border: none; border-radius: 4px; cursor: pointer; transition: all 0.3s ease; text-decoration: none; }
+        .btn-back-top:hover { background: var(--blue-deep); color: white; }
+    </style>
+</head>
+<body>
+
+
+<div class="sidebar-overlay" id="overlay" onclick="closeSidebar()"></div>
+
+
+<button class="hamburger-btn" onclick="openSidebar()">
+    <i class="bi bi-list"></i>
+</button>
+
+
+<div class="sidebar" id="sidebar">
+    <button class="sidebar-close" onclick="closeSidebar()"><i class="bi bi-x"></i></button>
+    <div class="sidebar-logo">
+        <div class="mono">Sistem de gestiune</div>
+        <h4>Eco Paper Cups</h4>
+    </div>
+    <div class="sidebar-menu">
+        <div class="sidebar-section">Principal</div>
+        <a href="/" class="active"><i class="bi bi-house"></i> Acasă</a>
+        <div class="sidebar-section">Stocuri</div>
+        <a href="/furnizori"><i class="bi bi-truck"></i> Furnizori</a>
+        <a href="/materii"><i class="bi bi-box-seam"></i> Materii Prime</a>
+        <a href="/materii/analiza-stoc"><i class="bi bi-graph-up-arrow"></i> Analiză Stoc</a>
+        <div class="sidebar-section">Producție</div>
+        <a href="/produse"><i class="bi bi-cup"></i> Produse</a>
+        <a href="/productie"><i class="bi bi-gear"></i> Raport Producție</a>
+        <div class="sidebar-section">Vânzări</div>
+        <a href="/clienti"><i class="bi bi-people"></i> Clienți</a>
+        <a href="/comenzi"><i class="bi bi-cart3"></i> Comenzi</a>
+        <div class="sidebar-section">Rapoarte</div>
+        <a href="/raport"><i class="bi bi-file-earmark-pdf"></i> Raport Lunar</a>
+    </div>
+    <div class="sidebar-footer">© 2015 Eco Paper Cups</div>
+</div>
+
+
+<section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+    <div class="hero-line-left"></div>
+    <div class="hero-line-right"></div>
+
+    <div class="hero-content">
+        <p class="hero-eyebrow">Est. 2015 &nbsp;·&nbsp; România &nbsp;·&nbsp; Pahare ecologice</p>
+        <h1 class="hero-title">
+            <span class="block">Eco</span>
+            <span class="block"><em class="accent">Paper</em></span>
+            <span class="block">Cups</span>
+        </h1>
+        <p class="hero-subtitle">Sistem integrat de gestiune</p>
+        <div class="hero-buttons">
+            <a href="/login" class="btn-primary-hero">Intră în sistem</a>
+            <button class="btn-ghost-hero" onclick="scrollToAbout()">Despre firmă</button>
+        </div>
+    </div>
+
+    <div class="scroll-indicator" onclick="scrollToAbout()">
+        <span>Scroll</span>
+        <div class="scroll-line"></div>
+    </div>
+</section>
+
+
+{% if session.user_id %}
+<section id="notificari" style="background: #f7f9fb; padding: 48px 80px 0;">
+    <div style="max-width: 900px; margin: 0 auto;">
+
+        <div style="font-family:'DM Mono',monospace; font-size:0.65rem; letter-spacing:4px; text-transform:uppercase; color:#8fa5b8; margin-bottom:20px; display:flex; align-items:center; gap:8px;">
+            <i class="bi bi-bell-fill" style="color:#5BA3C9"></i>
+            Alerte stocuri — {{ session.username }}
+        </div>
+
+        {% if alerte_materii %}
+        <div style="background:#fffbf0; border:1px solid #f0d080; border-left:4px solid #f59e0b; border-radius:2px; padding:20px 24px; margin-bottom:12px; display:flex; align-items:flex-start; gap:16px;">
+            <i class="bi bi-exclamation-triangle-fill" style="color:#d97706; font-size:1.3rem; flex-shrink:0; margin-top:2px;"></i>
+            <div>
+                <div style="font-weight:700; font-size:0.9rem; color:#92400e; margin-bottom:10px;">
+                    {{ alerte_materii|length }} materii prime sub stoc critic
+                </div>
+                <ul style="margin:0; padding-left:16px;">
+                    {% for a in alerte_materii %}
+                    <li style="font-size:0.84rem; color:#555; margin-bottom:4px;">
+                        <strong>{{ a.denumire }}</strong> —
+                        stoc actual: {{ a.stoc_actual }} {{ a.unitate_masura }}
+                        (critic: {{ a.stoc_critic }})
+                    </li>
+                    {% endfor %}
+                </ul>
+                <a href="/materii" style="display:inline-flex; align-items:center; gap:6px; margin-top:12px; font-family:'DM Mono',monospace; font-size:0.65rem; letter-spacing:2px; text-transform:uppercase; color:#d97706; text-decoration:none; transition: gap 0.2s;">
+                    <i class="bi bi-arrow-right"></i> Vezi materii prime
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if alerte_produse %}
+        <div style="background:#fff0f0; border:1px solid #fcc; border-left:4px solid #c0392b; border-radius:2px; padding:20px 24px; margin-bottom:12px; display:flex; align-items:flex-start; gap:16px;">
+            <i class="bi bi-exclamation-circle-fill" style="color:#c0392b; font-size:1.3rem; flex-shrink:0; margin-top:2px;"></i>
+            <div>
+                <div style="font-weight:700; font-size:0.9rem; color:#c0392b; margin-bottom:10px;">
+                    {{ alerte_produse|length }} produse finite sub stoc critic
+                </div>
+                <ul style="margin:0; padding-left:16px;">
+                    {% for a in alerte_produse %}
+                    <li style="font-size:0.84rem; color:#555; margin-bottom:4px;">
+                        <strong>{{ a.denumire }}</strong> —
+                        stoc actual: {{ a.stoc_actual }} buc
+                        (critic: {{ a.stoc_critic }})
+                    </li>
+                    {% endfor %}
+                </ul>
+                <a href="/produse" style="display:inline-flex; align-items:center; gap:6px; margin-top:12px; font-family:'DM Mono',monospace; font-size:0.65rem; letter-spacing:2px; text-transform:uppercase; color:#c0392b; text-decoration:none;">
+                    <i class="bi bi-arrow-right"></i> Vezi produse
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if not alerte_materii and not alerte_produse %}
+        <div style="background:#f0faf4; border:1px solid #a8dfc0; border-left:4px solid #1a7a4a; border-radius:2px; padding:20px 24px; display:flex; align-items:center; gap:16px;">
+            <i class="bi bi-check-circle-fill" style="color:#1a7a4a; font-size:1.3rem; flex-shrink:0;"></i>
+            <div>
+                <div style="font-weight:700; font-size:0.9rem; color:#1a7a4a; margin-bottom:4px;">
+                    Toate stocurile sunt la nivel optim
+                </div>
+                <div style="font-size:0.84rem; color:#555;">
+                    Nu există alerte active în acest moment.
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+</section>
+{% endif %}
+<section class="despre" id="despre">
+    <div class="despre-header">
+        <div class="despre-num">01</div>
+        <h2>Despre <em>Eco Paper Cups</em></h2>
+    </div>
+
+    
+    <div class="carusel-container">
+        <div class="carusel-track" id="caruselTrack">
+            <div class="carusel-slide">
+                <img src="/static/poza1.jpeg" alt="Firma 1">
+            </div>
+            <div class="carusel-slide">
+                <img src="/static/poza2.jpeg" alt="Firma 2">
+            </div>
+            <div class="carusel-slide">
+                <img src="/static/poza3.jpeg" alt="Firma 3">
+            </div>
+            <div class="carusel-slide">
+                <img src="/static/poza4.jpeg" alt="Firma 4">
+            </div>
+        </div>
+
+        <button class="carusel-btn carusel-prev" onclick="schimbaSlide(-1)">
+            <i class="bi bi-chevron-left"></i>
+        </button>
+        <button class="carusel-btn carusel-next" onclick="schimbaSlide(1)">
+            <i class="bi bi-chevron-right"></i>
+        </button>
+
+        <div class="carusel-dots">
+            <span class="dot activ" onclick="mergiLa(0)"></span>
+            <span class="dot" onclick="mergiLa(1)"></span>
+            <span class="dot" onclick="mergiLa(2)"></span>
+            <span class="dot" onclick="mergiLa(3)"></span>
+        </div>
+    </div>
+
+    
+    <div class="despre-text">
+        <div class="despre-text-inner">
+            <div class="despre-text-tag">Despre noi</div>
+            <h3>Producători de pahare<br><em>ecologice de carton</em></h3>
+            <p>
+                 Eco Paper Cups se angajează să furnizeze produse de calitate 
+                 superioară, îmbinând atât sustenabilitatea cât și designul, oferind cele 
+                 mai bune soluții în tot ceea ce înseamnă pahare din hârtie ecologică. 
+                Produsele noastre sunt fabricate din materiale reciclabile, oferindu-vă o 
+                alternativă prietenoasă cu mediul pentru evenimentele și afacerea dumneavoastră. 
+                Descoperiți gama noastră variată de pahare din hârtie, disponibile într-o
+                multitudine de mărimi, modele și culori. 
+                În plus, produsele și promoțiile noastre satisfac o varietate de cereri 
+                din partea clienților, aceștia declarându-se foarte mulțumiți de acestea. 
+            </p>
+            <p>
+                Cu o linie modernă de producție și un sistem integrat de gestiune,
+                monitorizăm fiecare etapă — de la aprovizionarea cu materii prime,
+                până la livrarea comenzilor către clienți.
+            </p>
+            <div class="despre-stats">
+                <div class="stat">
+                    <div class="stat-num">5+</div>
+                    <div class="stat-label">Tipuri de produse</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-num">100%</div>
+                    <div class="stat-label">Materiale ecologice</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-num">2015</div>
+                    <div class="stat-label">Înființată</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="text-align:center; margin-top: 60px;">
+        <button class="btn-back-top" onclick="scrollToTop()">
+            <i class="bi bi-arrow-up"></i> Înapoi sus
+        </button>
+    </div>
+</section>
+
+<script>
+    
+    function openSidebar() {
+        document.getElementById('sidebar').classList.add('open');
+        document.getElementById('overlay').classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeSidebar() {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('overlay').classList.remove('active');
+        document.body.style.overflow = '';
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+
+    
+    function scrollToAbout() { document.getElementById('despre').scrollIntoView({ behavior: 'smooth' }); }
+    function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+    
+    let slideActual = 0;
+    const totalSlide = 4;
+    let intervalCarusel;
+
+    function updateCarusel() {
+        document.getElementById('caruselTrack').style.transform =
+            `translateX(-${slideActual * 100}%)`;
+        document.querySelectorAll('.dot').forEach((dot, i) => {
+            dot.classList.toggle('activ', i === slideActual);
+        });
+    }
+
+    function schimbaSlide(directie) {
+        slideActual = (slideActual + directie + totalSlide) % totalSlide;
+        updateCarusel();
+        resetInterval();
+    }
+
+    function mergiLa(index) {
+        slideActual = index;
+        updateCarusel();
+        resetInterval();
+    }
+
+    function resetInterval() {
+        clearInterval(intervalCarusel);
+        intervalCarusel = setInterval(() => schimbaSlide(1), 4000);
+    }
+
+    intervalCarusel = setInterval(() => schimbaSlide(1), 4000);
+</script>
+</body>
+</html>

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Analiză Stoc — Eco Paper Cups</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --blue: #89CFF0;
+            --blue-mid: #5BA3C9;
+            --blue-deep: #2d6a8f;
+            --ink: #0f1923;
+            --ink-soft: #2a3a4a;
+            --paper: #f7f9fb;
+            --paper-warm: #eef4f9;
+            --muted: #8fa5b8;
+            --line: rgba(91,163,201,0.15);
+            --line-dark: rgba(15,25,35,0.08);
+            --danger: #c0392b;
+            --danger-soft: #fff0f0;
+            --success: #1a7a4a;
+            --success-soft: #f0faf4;
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); overflow-x: hidden; }
+
+        .sidebar-overlay { position: fixed; inset: 0; background: rgba(10,18,26,0.75); backdrop-filter: blur(4px); z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.4s ease; }
+        .sidebar-overlay.active { opacity: 1; pointer-events: all; }
+        .sidebar { position: fixed; top: 0; left: -300px; width: 280px; height: 100vh; background: var(--ink-soft); border-right: 1px solid rgba(137,207,240,0.1); display: flex; flex-direction: column; z-index: 300; transition: left 0.4s cubic-bezier(0.4,0,0.2,1); }
+        .sidebar.open { left: 0; }
+        .sidebar-logo { padding: 36px 28px 24px; border-bottom: 1px solid rgba(137,207,240,0.1); }
+        .sidebar-logo .mono { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: var(--blue); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 6px; }
+        .sidebar-logo h4 { font-family: 'Cormorant Garamond', serif; font-size: 1.3rem; font-weight: 600; color: white; }
+        .sidebar-close { position: absolute; top: 20px; right: 20px; background: rgba(137,207,240,0.1); border: 1px solid rgba(137,207,240,0.15); color: var(--muted); border-radius: 8px; width: 32px; height: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; font-size: 1rem; }
+        .sidebar-close:hover { color: white; background: rgba(137,207,240,0.2); }
+        .sidebar-menu { padding: 20px 0; flex: 1; overflow-y: auto; }
+        .sidebar-section { padding: 16px 28px 6px; font-family: 'DM Mono', monospace; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 3px; color: var(--muted); }
+        .sidebar a { display: flex; align-items: center; gap: 12px; padding: 10px 28px; color: rgba(255,255,255,0.6); text-decoration: none; font-size: 0.88rem; transition: all 0.2s; border-left: 2px solid transparent; }
+        .sidebar a:hover { color: white; background: rgba(137,207,240,0.06); border-left-color: var(--blue); }
+        .sidebar a.active { color: var(--blue); border-left-color: var(--blue); background: rgba(137,207,240,0.08); font-weight: 500; }
+        .sidebar a i { font-size: 0.95rem; width: 18px; opacity: 0.8; }
+        .sidebar-footer { padding: 20px 28px; border-top: 1px solid rgba(137,207,240,0.1); font-family: 'DM Mono', monospace; font-size: 0.62rem; color: var(--muted); letter-spacing: 1px; }
+
+        .hamburger-btn { position: fixed; top: 24px; left: 24px; z-index: 150; background: white; border: 1px solid var(--line); border-radius: 10px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 12px rgba(15,25,35,0.08); transition: all 0.25s; }
+        .hamburger-btn:hover { border-color: var(--blue-mid); box-shadow: 0 4px 20px rgba(91,163,201,0.2); }
+        .hamburger-btn i { font-size: 1.2rem; color: var(--blue-deep); }
+
+        .page-header { background: var(--ink); padding: 52px 52px 44px; position: relative; overflow: hidden; }
+        .page-header::after { content: 'ANALIZĂ'; position: absolute; right: -20px; bottom: -30px; font-family: 'Cormorant Garamond', serif; font-size: 8rem; font-weight: 700; color: rgba(137,207,240,0.04); letter-spacing: 8px; pointer-events: none; white-space: nowrap; }
+        .page-header-inner { padding-left: 60px; }
+        .page-header .tag { font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 4px; text-transform: uppercase; color: var(--blue); margin-bottom: 12px; }
+        .page-header h1 { font-family: 'Cormorant Garamond', serif; font-size: 3rem; font-weight: 300; color: white; line-height: 1; }
+        .page-header h1 strong { font-weight: 700; color: var(--blue); }
+        .page-header p { color: var(--muted); font-size: 0.85rem; margin-top: 10px; font-weight: 300; }
+
+        .main { padding: 44px 52px; max-width: 1280px; margin: 0 auto; }
+
+        
+        .summary-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 32px; }
+
+        .summary-card {
+            background: white; border: 1px solid var(--line-dark);
+            border-radius: 2px; padding: 28px 24px;
+            box-shadow: 0 2px 20px rgba(15,25,35,0.04);
+            position: relative; overflow: hidden;
+            transition: transform 0.2s ease;
+        }
+        .summary-card:hover { transform: translateY(-3px); box-shadow: 0 8px 32px rgba(15,25,35,0.08); }
+        .summary-card::before {
+            content: ''; position: absolute;
+            top: 0; left: 0; right: 0; height: 3px;
+        }
+        .summary-card.total::before { background: var(--blue-mid); }
+        .summary-card.ok::before { background: var(--success); }
+        .summary-card.danger::before { background: var(--danger); }
+
+        .summary-card .s-label {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.62rem; letter-spacing: 3px;
+            text-transform: uppercase; color: var(--muted);
+            margin-bottom: 12px;
+        }
+        .summary-card .s-number {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 3.5rem; font-weight: 700; line-height: 1;
+        }
+        .summary-card.total .s-number { color: var(--blue-deep); }
+        .summary-card.ok .s-number { color: var(--success); }
+        .summary-card.danger .s-number { color: var(--danger); }
+        .summary-card .s-desc { font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
+
+       
+        .formula-box {
+            background: var(--ink); border-radius: 2px;
+            padding: 20px 28px; margin-bottom: 32px;
+            display: flex; align-items: center; gap: 20px;
+        }
+        .formula-box .f-label {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.6rem; letter-spacing: 3px;
+            text-transform: uppercase; color: var(--blue);
+            flex-shrink: 0;
+        }
+        .formula-box .f-text {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.15rem; color: white; font-weight: 400;
+        }
+        .formula-box .f-text em { color: var(--blue); font-style: normal; font-weight: 600; }
+        .formula-box .f-note {
+            margin-left: auto; flex-shrink: 0;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.65rem; color: var(--muted);
+            letter-spacing: 1px;
+        }
+
+        
+        .table-card { background: white; border: 1px solid var(--line-dark); border-radius: 2px; overflow: hidden; box-shadow: 0 2px 20px rgba(15,25,35,0.04); }
+        .table-card-header { padding: 18px 28px; border-bottom: 1px solid var(--line-dark); display: flex; align-items: center; justify-content: space-between; }
+        .table-card-header h3 { font-size: 0.9rem; font-weight: 600; color: var(--ink); }
+        .count-pill { font-family: 'DM Mono', monospace; font-size: 0.68rem; letter-spacing: 1px; background: var(--paper-warm); color: var(--blue-deep); padding: 4px 14px; border-radius: 20px; border: 1px solid var(--line); }
+
+        table { width: 100%; border-collapse: collapse; }
+        thead tr { border-bottom: 2px solid var(--line-dark); }
+        thead th { padding: 14px 20px; font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); font-weight: 400; text-align: left; background: var(--paper); }
+        tbody tr { border-bottom: 1px solid var(--line-dark); transition: background 0.15s; }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: var(--paper-warm); }
+        tbody tr.row-comanda { background: #fffaf8; }
+        tbody tr.row-comanda:hover { background: #fff5f0; }
+        tbody tr.row-ok { background: #fafffe; }
+        tbody td { padding: 16px 20px; font-size: 0.88rem; color: #334; vertical-align: middle; }
+
+        .td-name { font-weight: 500; color: var(--ink); }
+        .td-meta { color: var(--muted); font-size: 0.84rem; }
+        .td-highlight { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; font-weight: 700; color: var(--ink); }
+
+        .badge-comanda { display: inline-flex; align-items: center; gap: 5px; background: var(--danger-soft); color: var(--danger); border: 1px solid #fcc; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+        .badge-ok { display: inline-flex; align-items: center; gap: 5px; background: var(--success-soft); color: var(--success); border: 1px solid #a8dfc0; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+
+        .empty-state { padding: 80px 20px; text-align: center; }
+        .empty-state i { font-size: 2.5rem; color: var(--line); display: block; margin-bottom: 16px; }
+        .empty-state p { color: var(--muted); font-size: 0.88rem; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="overlay" onclick="closeSidebar()"></div>
+<button class="hamburger-btn" onclick="openSidebar()"><i class="bi bi-list"></i></button>
+
+<div class="sidebar" id="sidebar">
+    <button class="sidebar-close" onclick="closeSidebar()"><i class="bi bi-x"></i></button>
+    <div class="sidebar-logo">
+        <div class="mono">Sistem de gestiune</div>
+        <h4>Eco Paper Cups</h4>
+    </div>
+    <div class="sidebar-menu">
+        <div class="sidebar-section">Principal</div>
+        <a href="/"><i class="bi bi-house"></i> Acasă</a>
+        <div class="sidebar-section">Stocuri</div>
+        <a href="/furnizori"><i class="bi bi-truck"></i> Furnizori</a>
+        <a href="/materii"><i class="bi bi-box-seam"></i> Materii prime</a>
+        <a href="/materii/analiza-stoc" class="active"><i class="bi bi-graph-up-arrow"></i> Analiză stoc</a>
+        <div class="sidebar-section">Producție</div>
+        <a href="/produse"><i class="bi bi-cup"></i> Produse</a>
+        <a href="/productie"><i class="bi bi-gear"></i> Raport producție</a>
+        <div class="sidebar-section">Vânzări</div>
+        <a href="/clienti"><i class="bi bi-people"></i> Clienți</a>
+        <a href="/comenzi"><i class="bi bi-cart3"></i> Comenzi</a>
+        <div class="sidebar-section">Rapoarte</div>
+        <a href="/raport"><i class="bi bi-file-earmark-pdf"></i> Raport Lunar</a>
+    </div>
+    <div style="padding: 16px 28px; border-top: 1px solid rgba(137,207,240,0.1);">
+    <div style="font-family:'DM Mono',monospace; font-size:0.6rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:8px;">
+        Conectat ca
+    </div>
+    <div style="color:white; font-size:0.88rem; font-weight:500; margin-bottom:12px;">
+        {{ session.username }}
+        <span style="font-family:'DM Mono',monospace; font-size:0.65rem; color:var(--blue); margin-left:6px;">
+            {{ session.rol }}
+        </span>
+    </div>
+    <a href="/logout" style="display:inline-flex; align-items:center; gap:6px; color:rgba(255,255,255,0.4); font-size:0.78rem; text-decoration:none; transition:color 0.2s;">
+        <i class="bi bi-box-arrow-left"></i> Deconectare
+    </a>
+</div>
+<div class="sidebar-footer">© 2025 Eco Paper Cups</div>
+</div>
+
+<div class="page-header">
+    <div class="page-header-inner">
+        <p class="tag">Stocuri &nbsp;/&nbsp; Analiză</p>
+        <h1>Punct de <strong>recomandă</strong></h1>
+        <p>Calculul automat al momentului optim de reaprovizionare</p>
+    </div>
+</div>
+
+<div class="main">
+
+   
+    <div class="summary-row">
+        <div class="summary-card total">
+            <div class="s-label">Total materii</div>
+            <div class="s-number">{{ rezultate|length }}</div>
+            <div class="s-desc">înregistrate în sistem</div>
+        </div>
+        <div class="summary-card ok">
+            <div class="s-label">Stocuri OK</div>
+            <div class="s-number">{{ rezultate|selectattr('necesita_recomanda','equalto',false)|list|length }}</div>
+            <div class="s-desc">peste punctul de recomandă</div>
+        </div>
+        <div class="summary-card danger">
+            <div class="s-label">Necesită comandă</div>
+            <div class="s-number">{{ rezultate|selectattr('necesita_recomanda','equalto',true)|list|length }}</div>
+            <div class="s-desc">sub punctul de recomandă</div>
+        </div>
+    </div>
+
+    
+    <div class="formula-box">
+        <span class="f-label">Formula</span>
+        <span class="f-text">
+            PR = (<em>Cerere Zilnică</em> × Timp Livrare) + Stoc Siguranță
+        </span>
+        <span class="f-note">Stoc Siguranță = 20% din cererea zilnică</span>
+    </div>
+
+    
+    <div class="table-card">
+        <div class="table-card-header">
+            <h3>Detalii punct de recomandă</h3>
+            <span class="count-pill">{{ rezultate|length }} materii</span>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Materie primă</th>
+                        <th>U.M.</th>
+                        <th>Stoc actual</th>
+                        <th>Cerere zilnică</th>
+                        <th>Timp livrare</th>
+                        <th>Stoc siguranță</th>
+                        <th>Punct recomandă</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in rezultate %}
+                    <tr class="{{ 'row-comanda' if r.necesita_recomanda else 'row-ok' }}">
+                        <td class="td-name">{{ r.denumire }}</td>
+                        <td class="td-meta">{{ r.unitate_masura }}</td>
+                        <td class="td-meta">{{ r.stoc_actual }}</td>
+                        <td class="td-meta">{{ r.cerere_zilnica }}</td>
+                        <td class="td-meta">
+                            <i class="bi bi-clock me-1" style="color:var(--blue-mid)"></i>
+                            {{ r.timp_livrare }} zile
+                        </td>
+                        <td class="td-meta">{{ r.stoc_siguranta }}</td>
+                        <td class="td-highlight">{{ r.punct_recomanda }}</td>
+                        <td>
+                            {% if r.necesita_recomanda %}
+                                <span class="badge-comanda"><i class="bi bi-exclamation-circle"></i> Comandă acum</span>
+                            {% else %}
+                                <span class="badge-ok"><i class="bi bi-check-circle"></i> Stoc OK</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                    {% if rezultate|length == 0 %}
+                    <tr><td colspan="8">
+                        <div class="empty-state">
+                            <i class="bi bi-inbox"></i>
+                            <p>Nu există date disponibile pentru analiză.</p>
+                        </div>
+                    </td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function openSidebar() { document.getElementById('sidebar').classList.add('open'); document.getElementById('overlay').classList.add('active'); document.body.style.overflow='hidden'; }
+    function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlay').classList.remove('active'); document.body.style.overflow=''; }
+    document.addEventListener('keydown', e => { if(e.key==='Escape') closeSidebar(); });
+</script>
+</body>
+</html>
